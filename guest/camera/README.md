@@ -21,7 +21,7 @@ conversion fails. Check preview latency during and after recording, then
 inspect the saved frame timestamps separately.
 
 On a foreground device, close the guest Camera and run
-`python3 spikes/camera/test-stream.py --package dev.idroid.panel` to exercise
+`python3 spikes/camera/test-stream.py --package io.github.castorifet.sukidroid` to exercise
 the two Android streams and reopen the first available lens.
 
 ## Hardware AVC recording
