@@ -49,7 +49,7 @@ permissions: {}
 jobs:
   discover:
     # APK also runs on pushes and tags; only a pull request's run brings something to review.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
+    if: github.repository == 'tiann/iDroid' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-latest
     # Only the search runs one sweep at a time, not the reviews it starts: a sweep's reviews
     # must not keep the next sweep from finding a pull request opened since. Sweeps all look
