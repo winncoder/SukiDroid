@@ -27,6 +27,11 @@
 // containermanagerd + LaunchServices and exposes a peer-authenticated package service
 // (/private/var/idroid/pkgd.sock) for Sileo's giveMeRoot helper (idroid-pkgclient).
 //
+// A jailbroken root's apps (tools/fwprep/jailbreak.go) are in /Applications, as the system's
+// are: the file .rebuild-system in the inbox asks for LaunchServices' database to be made
+// again, which registers what /Applications holds now (idroid-jbinit leaves it where the
+// apps there changed, fwprep where the jailbreak was taken away).
+//
 // It also tells the app when the Home Screen is up (SpringBoard has finished starting, its
 // Apple logo boot screen gone): it writes kHomeReady, which the app watches (HomeReady.java)
 // to end its boot animation. The app removes the file before it boots iOS.
@@ -882,6 +887,15 @@ static void runAction(char command) {
     if(openSettingsURL) {
       openSettingsURL((__bridge CFURLRef)url, false);
     }
+  }
+  NSString* rebuild = [kInbox stringByAppendingPathComponent:@".rebuild-system"];
+  if ([fm fileExistsAtPath:rebuild]) {
+    [fm removeItemAtPath:rebuild error:nil];
+    NSDate* t0 = [NSDate date];
+    [[NSClassFromString(@"LSApplicationWorkspace") defaultWorkspace] _LSPrivateRebuildApplicationDatabasesForSystemApps:YES
+                                                                                                             internal:NO
+                                                                                                                 user:NO];
+    NSLog(@"/Applications registered again in %.1f s", -t0.timeIntervalSinceNow);
   }
 }
 
