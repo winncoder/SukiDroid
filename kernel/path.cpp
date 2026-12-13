@@ -188,6 +188,7 @@ static int resolve_impl(const char* guest, bool follow_last, char* host_out, cha
   if (!guest) return darwin::EFAULT_;
   // pending: the rest of the path still to walk; out: the resolved guest prefix.
   char pending[kMax], out[kMax], link[kMax], tmp[kMax];
+  if (!guest) return darwin::EFAULT_;  // stat(NULL), as iOS 17's dyld makes for a file it cannot name
   size_t plen = strlen(guest);
   if (plen >= kMax) return darwin::ENAMETOOLONG_;
   if (plen == 0) return darwin::ENOENT_;
