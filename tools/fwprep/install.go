@@ -290,6 +290,15 @@ func install(args []string) error {
 		}
 	}
 
+	if *device == giosDevice {
+		// GiOS answers as an iPhone: the iPad's resources are an iPhone's too.
+		n, err := linkPadResources(*root)
+		if err != nil {
+			return fmt.Errorf("GiOS's resources: %w", err)
+		}
+		fmt.Printf("GiOS: %d iPad resources linked for an iPhone\n", n)
+	}
+
 	step("cache")
 	if err := patchCache(cacheDir); err != nil {
 		return fmt.Errorf("shared cache: %w", err)
