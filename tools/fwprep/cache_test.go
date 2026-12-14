@@ -498,6 +498,24 @@ func TestApplyCodePatches(t *testing.T) {
 	if !maps.Equal(got, want) {
 		t.Errorf("restore words %#x, want %#x", got, want)
 	}
+
+	// Made by an fwprep that kept nothing: the words each patch expected, as many as it
+	// replaced, are what was there.
+	reset("")
+	b = patchCacheFile(0x48)
+	if _, err := applyCodePatches(b); err != nil {
+		t.Fatal(err)
+	}
+	reset("d921b2658ff4361995d0af258aaa1d67")
+	if n, err := applyCodePatches(b); n != 2 || err != nil {
+		t.Fatalf("made already: %d, %v", n, err)
+	}
+	replaced.Lock()
+	got = replaced.words
+	replaced.Unlock()
+	if !maps.Equal(got, want) {
+		t.Errorf("restore words of patches made already %#x, want %#x", got, want)
+	}
 }
 
 // The list is an iPad's too, and fails on code it was not made for, so a patch known for the
