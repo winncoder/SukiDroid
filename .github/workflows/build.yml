@@ -37,7 +37,43 @@ permissions:
   contents: read
 
 jobs:
+  driver:
+    if: github.repository != 'tiann/iDroid'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Android toolchain
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          NDK="$ANDROID_HOME/ndk/29.0.14206865"
+          [ -d "$NDK" ] || yes | "$SDKMANAGER" "ndk;29.0.14206865" >/dev/null
+          test -d "$NDK"
+          echo "ANDROID_NDK=$NDK" >> "$GITHUB_ENV"
+      - name: GPU sources
+        run: scripts/gpu-sources.sh libadrenotools mesa panvk
+      - name: Turnip and libadrenotools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bison flex glslang-tools pkg-config patch spirv-tools \
+            clang-20 llvm-20-dev libclang-20-dev libclc-20-dev libllvmspirvlib-20-dev
+          LLVM_CONFIG="$(command -v llvm-config-20 || echo /usr/lib/llvm-20/bin/llvm-config)"
+          test -x "$LLVM_CONFIG"
+          sudo ln -sf "$LLVM_CONFIG" /usr/local/bin/llvm-config
+          python3 -m pip install --user --break-system-packages meson mako packaging pyyaml
+          PATH="$HOME/.local/bin:$PATH" scripts/build-gpu.sh driver
+      - name: Pack driver
+        run: tar -cf build/driver.tar -C build/gpu driver
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gpu-driver
+          path: build/driver.tar
+          retention-days: 1
+
   build:
+    needs: driver
     # Not in tiann/iDroid, whose own builds are apk.yml's.
     if: github.repository != 'tiann/iDroid'
     runs-on: xcode-27
@@ -86,13 +122,6 @@ jobs:
           key: gpu2-${{ hashFiles('gpu/sources.lock', 'gpu/patches/**') }}
           restore-keys: gpu2-
 
-      # Turnip and what loads it, built from the pinned Mesa and libadrenotools.
-      - uses: actions/cache@v6
-        id: driver
-        with:
-          path: build/gpu/driver
-          key: driver-${{ hashFiles('gpu/sources.lock', 'scripts/build-gpu.sh', 'scripts/source-terms.py', 'gpu/host/vulkan_shim.*', 'gpu/env.sh', '.github/workflows/build.yml') }}
-
       # The Metal bundle, from the same sources and gpu/bundle alone, with this file's Xcode.
       - uses: actions/cache@v6
         id: bundle
@@ -135,12 +164,15 @@ jobs:
         env:
           BUNDLE: ${{ steps.bundle.outputs.cache-hit != 'true' && 'bundle' || '' }}
         run: JOBS=$(sysctl -n hw.ncpu) scripts/build-gpu.sh lib $BUNDLE host
-      - name: Turnip and libadrenotools (gpu-host --driver)
-        if: steps.driver.outputs.cache-hit != 'true'
+      - name: Linux GPU driver (Turnip and libadrenotools)
+        uses: actions/download-artifact@v8
+        with:
+          name: gpu-driver
+          path: build
+      - name: Unpack Linux GPU driver
         run: |
-          brew install meson bison flex glslang
-          python3 -m pip install --user --break-system-packages mako packaging pyyaml
-          PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH" scripts/build-gpu.sh driver
+          mkdir -p build/gpu
+          tar -xf build/driver.tar -C build/gpu
 
       - name: Signing key
         env:
