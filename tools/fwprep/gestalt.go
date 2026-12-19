@@ -217,7 +217,7 @@ func gestaltCmd(args []string) error {
 	if err := writeFileAtomic(filepath.Join(dir, gestaltFile), []byte(*model+"\n")); err != nil {
 		return err
 	}
-	if err := writeRegistry(dir, dt, nil); err != nil {
+	if err := writeRegistry(*root, dir, dt, nil); err != nil {
 		return err
 	}
 	_, err = refreshDataCaches(*root, true)

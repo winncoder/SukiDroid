@@ -290,22 +290,6 @@ func install(args []string) error {
 		}
 	}
 
-	if *device == giosDevice {
-		// GiOS answers as an iPhone: the iPad's resources are an iPhone's too.
-		n, err := giosResources(*root)
-		if err != nil {
-			return fmt.Errorf("GiOS's resources: %w", err)
-		}
-		fmt.Printf("GiOS: %d iPad resources linked for an iPhone\n", n)
-		// The iPhone's own (its keyboard's layouts), from the iPhone's IPSW; where the network
-		// fails now, the next boot's fwprep job tries again.
-		if n, err := giosPhoneResources(*root); err != nil {
-			fmt.Fprintf(os.Stderr, "GiOS: the iPhone's resources: %v\n", err)
-		} else {
-			fmt.Printf("GiOS: %d iPhone resources\n", n)
-		}
-	}
-
 	step("cache")
 	if err := patchCache(cacheDir); err != nil {
 		return fmt.Errorf("shared cache: %w", err)

@@ -53,7 +53,7 @@ func writeIdentity(dir string, dt *dtNode) error {
 			sv.ProductVersion, sv.ProductBuildVersion = "", ""
 		}
 	}
-	if model == "" || model == phoneModel && (sv.ProductBuildVersion == "" || sv.ProductBuildVersion == phoneBuild) {
+	if model == "" || model == phoneModel {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err
 		}
