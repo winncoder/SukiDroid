@@ -684,10 +684,6 @@ Sys proc_info(Ctx&, const uint64_t* a) {
       if (error) return Sys::fail(error);
       return Sys::ok(SIGKILL);
     }
-    case 0xf:  // SET_DYLD_IMAGES (proc_set_dyld_all_image_info): the caller's, as dyld says
-      if (pid != self) return Sys::fail(d::EPERM_);
-      proc::set_dyld_info(buf, cap);
-      return Sys::ok();
     case 5:   // SETCONTROL
     case 8:   // DIRTYCONTROL
     case 0xe: // UDATA_INFO
