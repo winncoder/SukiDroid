@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package io.github.castorifet.sukidroid;
+package dev.idroid.panel;
 
 import android.content.Context;
 import android.media.AudioAttributes;

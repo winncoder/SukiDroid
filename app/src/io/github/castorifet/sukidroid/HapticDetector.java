@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package io.github.castorifet.sukidroid;
+package dev.idroid.panel;
 
 /**
  * Finds the events in an actuator's waveform. iOS's synthesizer renders a tap as a cycle or

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package io.github.castorifet.sukidroid;
+package dev.idroid.panel;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -46,7 +46,7 @@ import java.util.zip.ZipInputStream;
  */
 final class Installer {
     private static final String TAG = "iDroid";
-    static final String ACTION = "io.github.castorifet.sukidroid.INSTALL";
+    static final String ACTION = "dev.idroid.panel.INSTALL";
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
 
     /** The worker's tasks queued or under way (busy). */
