@@ -68,7 +68,6 @@ add_executable(ikernel
   kernel/threads.cpp
   kernel/kevent.cpp
   kernel/tty.cpp
-  kernel/guest_signals.cpp
 )
 target_include_directories(ikernel PRIVATE kernel)
 target_link_options(ikernel PRIVATE -static)
