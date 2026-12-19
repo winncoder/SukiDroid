@@ -95,7 +95,7 @@ final class DisplaySettings {
      * status and navigation bars.
      */
     static boolean windowed(Context c) {
-        return Device.current(c).phone() && prefs(c).getBoolean("windowed", false);
+        return Device.current(c) == Device.PHONE && prefs(c).getBoolean("windowed", false);
     }
 
     static void setWindowed(Context c, boolean on) {
@@ -111,7 +111,7 @@ final class DisplaySettings {
 
     /** SIZE_FIT, SIZE_PIXELS or a percentage of the room. */
     static int sizeChoice(Context c) {
-        return Device.current(c).phone() ? prefs(c).getInt("size", SIZE_FIT) : SIZE_FIT;
+        return Device.current(c) == Device.PHONE ? prefs(c).getInt("size", SIZE_FIT) : SIZE_FIT;
     }
 
     /** Takes a size: SIZE_FIT, SIZE_PIXELS or a percentage from MIN_SIZE to MAX_SIZE; false if not one. */
@@ -150,7 +150,7 @@ final class DisplaySettings {
      * firmware's (the native resolution, or a watch).
      */
     static int[] panel(Context c) {
-        if (!Device.current(c).phone()) return null;
+        if (!Device.current(c) == Device.PHONE) return null;
         Resolution r = resolution(c);
         switch (r) {
             case NATIVE:
@@ -173,7 +173,7 @@ final class DisplaySettings {
 
     /** The UI scale iOS is to have; 0 where it keeps the firmware's (@3x). */
     static int scale(Context c) {
-        if (!Device.current(c).phone()) return 0;
+        if (!Device.current(c) == Device.PHONE) return 0;
         int chosen = scaleChoice(c);
         int[] panel = panel(c);
         if (chosen != 0) return panel == null && chosen == 3 ? 0 : chosen;
@@ -207,7 +207,7 @@ final class DisplaySettings {
      * its MobileGestalt answers as (Gestalt), whose panel fwprep gives its identity.
      */
     private static int[] firmwarePanel(Context c) {
-        if (Device.current(c) == Device.GIOS) {
+        if (Device.current(c) == Device.PHONE) {
             Gestalt.Model m = Gestalt.current(c);
             return new int[] {m.width, m.height, m.scale};
         }

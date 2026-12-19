@@ -40,4 +40,13 @@
     <color name="quick_power_progress">#FFFF766E</color>
     <color name="quick_handle_top">#BC586273</color>
     <color name="quick_handle_bottom">#CC19212D</color>
+    <!-- SukiDroid's selectable palette colors. -->
+    <color name="pink_background">#FFFFF0F6</color>
+    <color name="pink_accent">#FFE8508A</color>
+    <color name="pink_text">#FF4A2C3D</color>
+    <color name="pink_dark_background">#FF1E1219</color>
+    <color name="pink_dark_accent">#FFFF7EB3</color>
+    <color name="pink_dark_text">#FFFCE7F0</color>
+    <color name="classic_accent">#FF3DDC84</color>
+
 </resources>

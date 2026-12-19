@@ -206,7 +206,7 @@ final class Gpu {
         File host = new File(libs, HOST);
         // GiOS's GPU is an A14's, which the GPU's host does not answer for: it draws on the CPU
         // (tools/fwprep/cache.go's patches for its cache are never undone).
-        if (!host.exists() || new File(home, "no-gpu").exists() || Device.current(c) == Device.GIOS)
+        if (!host.exists() || new File(home, "no-gpu").exists() || Device.current(c) == Device.PHONE)
             return Collections.emptyList();
         File dir = new File(home, "gpu"), log = new File(home, "gpu-host.log");
         new File(dir, "tmp").mkdirs();

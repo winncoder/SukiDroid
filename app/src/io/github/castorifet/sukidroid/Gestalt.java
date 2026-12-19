@@ -71,7 +71,7 @@ final class Gestalt {
 
     /** Where GiOS's root keeps the choice (fwprep's gestaltFile, beside the registry). */
     private static File file(Context c) {
-        return new File(Device.GIOS.home(c), "root/System/Library/Caches/idroid/gestalt");
+        return new File(Device.PHONE.home(c), "root/System/Library/Caches/idroid/gestalt");
     }
 
     /** The iPhone GiOS answers as now. */
@@ -90,10 +90,10 @@ final class Gestalt {
      * identity made again, MobileGestalt's cache away). On a worker thread: it takes a moment.
      */
     static void choose(Context c, Model m) throws IOException {
-        File root = new File(Device.GIOS.home(c), "root");
+        File root = new File(Device.PHONE.home(c), "root");
         if (!new File(root, "System/Library/Caches/idroid/DeviceTree").exists())
             throw new IOException("GiOS is not installed");
         Fwprep.run(c, Arrays.asList("gestalt", "-root", root.getPath(), "-model", m.id), null, 60,
-                new File(Device.GIOS.home(c), "gestalt.log"));
+                new File(Device.PHONE.home(c), "gestalt.log"));
     }
 }
