@@ -1213,7 +1213,7 @@ static int map_macho(const char* guest_path, uint32_t filetype, Image* out) {
         for (uint32_t k = 0; k < nsects && 72 + (k + 1) * 80 <= size; ++k) {
           const uint8_t* sect = c + 72 + k * 80;
           if (memcmp(sect, "__all_image_info", 16) == 0) {
-            out->all_image_info = rd<uint64_t>(sect + 32) + slide;
+            out->all_image_info_addr = rd<uint64_t>(sect + 32) + slide;
             out->all_image_info_size = rd<uint64_t>(sect + 40);
           }
         }
