@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Reassembles only the APK from a completed build's native-build artifact. Use this after
+# changing Java, resources, or scripts/build-apk.sh; the selected run must have reached its
+# "Pack native build" step.
+name: APK only
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: GitHub Actions run ID whose native-build artifact should be reused
+        required: true
+        type: string
+      ref:
+        description: Branch or commit containing the Java/resource changes to assemble
+        required: true
+        default: update/upstream-v0.11.0-sukidroid
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  apk:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Tags
+        run: |
+          git describe --tags --match 'v[0-9]*' >/dev/null 2>&1 ||
+            git fetch --no-tags https://github.com/tiann/iDroid.git '+refs/tags/v*:refs/tags/v*' || true
+
+      - name: Android toolchain
+        run: |
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          test -d "$ANDROID_HOME/ndk/29.0.14206865"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/fwprep/go.mod
+          cache-dependency-path: tools/fwprep/go.sum
+
+      - name: Native build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: native-build
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: build
+      - name: Unpack native build
+        run: tar -xf build/native.tar -C build
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.SUKIDROID_KEYSTORE }}
+        run: |
+          mkdir -p build
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 --decode > build/debug.keystore
+          else
+            echo "::warning::no SUKIDROID_KEYSTORE secret: signed with a key made for this run"
+          fi
+
+      - name: APK
+        run: |
+          scripts/build-apk.sh | tee build/apk.log
+          if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi
+          NAME=SukiDroid-apk-only-${GITHUB_RUN_NUMBER}
+          mkdir -p out && cp build/apk/idroid.apk "out/$NAME.apk"
+          (cd out && shasum -a 256 "$NAME.apk" | tee "$NAME.apk.sha256")
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: out/
+          if-no-files-found: error

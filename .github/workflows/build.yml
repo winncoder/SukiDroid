@@ -174,6 +174,22 @@ jobs:
           mkdir -p build/gpu
           tar -xf build/driver.tar -C build/gpu
 
+      # Keep the expensive native outputs separately so Java/resource-only fixes can use
+      # apk-only.yml without rebuilding the iOS and GPU stages.
+      - name: Pack native build
+        run: |
+          set --
+          for part in android camera gpu guest-audio guest-audio-mac guest-dns guest-gamepad \
+                      guest-installer guest-location; do
+            [ -e "build/$part" ] && set -- "$@" "$part"
+          done
+          tar -cf build/native.tar -C build "$@"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-build
+          path: build/native.tar
+          retention-days: 14
+
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.SUKIDROID_KEYSTORE }}
