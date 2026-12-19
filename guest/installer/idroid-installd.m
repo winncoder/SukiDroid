@@ -838,6 +838,7 @@ static void turnOffGuestBluetooth(void) {
 
 // Only fixed actions and Settings pages are accepted.
 static void runAction(char command) {
+  NSFileManager* fm = NSFileManager.defaultManager;
   if (command == 'B') { turnOffGuestBluetooth(); return; }
   if (command == 'D') { checkNetwork(); return; }
   if (command == 'R' || command == 'r') {
