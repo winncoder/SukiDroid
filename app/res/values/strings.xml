@@ -380,6 +380,7 @@
     <string name="running_channel">System running</string>
     <string name="running_title">iOS is running</string>
     <string name="running_text">Kept running in the background, so its notifications and timers go on.</string>
+    <string name="settings_jailbreak">Jailbreak</string>
     <string name="settings_sileo">Sileo and rootless bootstrap</string>
     <string name="settings_sileo_detail">Download and install Procursus CLI tools, dpkg/apt, and Sileo under /var/jb</string>
     <string name="settings_sileo_confirm">Enable Sileo?</string>
