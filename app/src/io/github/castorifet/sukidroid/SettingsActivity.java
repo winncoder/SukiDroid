@@ -45,7 +45,7 @@ import java.util.List;
  * own (AndroidManifest.xml), so that opening it leaves iOS's where it is.
  */
 public final class SettingsActivity extends Activity {
-    private enum Page { MAIN, DEVICE, DISPLAY, CONTROLS, APPS, HARDWARE, LANGUAGE, SUPPORT, ABOUT, LICENSES, TEXT, MAC_DESKTOP }
+    private enum Page { MAIN, DEVICE, JAILBREAK, LOG, DISPLAY, CONTROLS, APPS, HARDWARE, LANGUAGE, SUPPORT, ABOUT, LICENSES, TEXT, MAC_DESKTOP }
 
     private Ui ui;
     private int WHITE, GREY, GREEN, RED;  // the palette (Ui), under the names the code reads
@@ -73,6 +73,8 @@ public final class SettingsActivity extends Activity {
     private android.graphics.drawable.Drawable revealRestoreBg;
     private Boolean padZoomShown;  // the routing the iPad switch shows, so a resume can re-read it
     private String lastMacDisplayDesc = "";
+    private TextView jailbreakDetail;
+    private static volatile String jailbreakStatus;
     private ImageView back;
     private TextView title;
     private LinearLayout body;
@@ -281,6 +283,7 @@ public final class SettingsActivity extends Activity {
             case MAIN: finish(); return;
             case TEXT: go(Page.LICENSES); return;
             case LICENSES: go(Page.ABOUT); return;
+            case LOG: go(Page.JAILBREAK); return;
             default: go(Page.MAIN);
         }
     }
@@ -386,10 +389,13 @@ public final class SettingsActivity extends Activity {
         if (back != null) back.setVisibility(page == Page.MAIN ? View.INVISIBLE : View.VISIBLE);
         locationDetail = lanDetail = null;
         updateDetail = logsDetail = desktopDetail = macTouchDetail = null;
+        jailbreakDetail = null;
         padZoomShown = null;
         switch (page) {
             case MAIN: main(); break;
             case DEVICE: device(); break;
+            case JAILBREAK: jailbreak(); break;
+            case LOG: jailbreakLog(); break;
             case DISPLAY: display(); break;
             case CONTROLS: controls(); break;
             case APPS: apps(); break;
@@ -797,6 +803,9 @@ public final class SettingsActivity extends Activity {
                 R.drawable.ic_ui_home_device, grey);
         boolean sileoVisible = phone;
         if (sileoVisible) {
+            indexSetting(R.string.settings_jailbreak,
+                    "jailbreak procursus rootful apt dpkg ssh 越狱 引导", Page.JAILBREAK,
+                    R.drawable.ic_ui_home_device, grey);
             indexSetting(R.string.settings_sileo,
                     "sileo jailbreak procursus dpkg apt rootless 越狱 插件 包管理", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
@@ -1244,6 +1253,175 @@ public final class SettingsActivity extends Activity {
         }
     }
 
+    /** The preserved SukiDroid rootful Procursus jailbreak controls. */
+    private void jailbreak() {
+        title.setText(R.string.settings_jailbreak);
+        paragraph(getString(R.string.jailbreak_intro));
+        boolean installed = Jailbreak.installed(this);
+        LinearLayout g = group(getString(R.string.jailbreak_status));
+        jailbreakDetail = row(g, getString(R.string.jailbreak_state), jailbreakState(installed), null);
+        if (Jailbreak.busy() && jailbreakStatus != null) jailbreakDetail.setText(jailbreakStatus);
+        row(g, getString(R.string.jailbreak_bootstrap), "Procursus · iphoneos-arm64/1700 · rootful", null);
+        g = group(getString(R.string.jailbreak_options));
+        Jailbreak.Manager manager = manager();
+        row(g, getString(R.string.jailbreak_manager), managerName(manager), v -> chooseManager());
+        g = group(null);
+        if (!installed) {
+            ui.button(g, getString(R.string.jailbreak_install), v -> confirmInstall());
+        } else {
+            if (manager != Jailbreak.Manager.NONE)
+                ui.button(g, getString(R.string.jailbreak_queue, manager.title), v -> queue(manager, null));
+            row(g, getString(R.string.jailbreak_password), getString(R.string.jailbreak_password_detail), v -> changePassword());
+            row(g, getString(R.string.jailbreak_log), getString(R.string.jailbreak_log_detail), v -> go(Page.LOG));
+            ui.button(g, getString(R.string.jailbreak_remove), v -> confirmRemove());
+        }
+        paragraph(getString(R.string.jailbreak_ssh));
+        paragraph(getString(R.string.jailbreak_warning));
+    }
+
+    private String jailbreakState(boolean installed) {
+        if (!installed) return getString(R.string.jailbreak_none);
+        long at = Jailbreak.installedAt(this);
+        String state = getString(R.string.jailbreak_installed, at == 0 ? "?" :
+                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,
+                        java.text.DateFormat.SHORT).format(new java.util.Date(at)));
+        String pending = Jailbreak.pending(this);
+        return pending == null ? state : state + "\n" + getString(R.string.jailbreak_pending, pending);
+    }
+
+    private String jailbreakSummary() {
+        if (Jailbreak.busy() && jailbreakStatus != null) return jailbreakStatus;
+        return getString(Jailbreak.installed(this) ? R.string.jailbreak_summary_on : R.string.jailbreak_summary_off);
+    }
+
+    private Jailbreak.Manager manager() {
+        String name = getSharedPreferences("jailbreak", MODE_PRIVATE)
+                .getString("manager", Jailbreak.Manager.SILEO.name());
+        try { return Jailbreak.Manager.valueOf(name); }
+        catch (IllegalArgumentException e) { return Jailbreak.Manager.SILEO; }
+    }
+
+    private String managerName(Jailbreak.Manager m) {
+        return m.title != null ? m.title : getString(R.string.jailbreak_manager_none);
+    }
+
+    private void chooseManager() {
+        Jailbreak.Manager[] all = Jailbreak.Manager.values();
+        String[] names = new String[all.length];
+        for (int i = 0; i < all.length; i++) names[i] = managerName(all[i]);
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.jailbreak_manager)
+                .setSingleChoiceItems(names, manager().ordinal(), (d, which) -> {
+                    d.dismiss();
+                    getSharedPreferences("jailbreak", MODE_PRIVATE).edit()
+                            .putString("manager", all[which].name()).apply();
+                    go(Page.JAILBREAK);
+                }).show();
+    }
+
+    private android.widget.EditText passwordField(String value) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        e.setSingleLine();
+        e.setText(value);
+        e.setSelectAllOnFocus(true);
+        return e;
+    }
+
+    private boolean jailbreakIdle() {
+        if (!Jailbreak.busy()) return true;
+        android.widget.Toast.makeText(this, R.string.jailbreak_busy,
+                android.widget.Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    private void confirmInstall() {
+        if (!jailbreakIdle()) return;
+        Jailbreak.Manager manager = manager();
+        android.widget.EditText pw = passwordField(Jailbreak.DEFAULT_PASSWORD);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.jailbreak_install_title)
+                .setMessage(getString(R.string.jailbreak_install_message, managerName(manager)))
+                .setView(pw).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.jailbreak_install, (d, which) -> {
+                    String password = pw.getText().toString();
+                    if (password.isEmpty() || password.contains("\n")) password = Jailbreak.DEFAULT_PASSWORD;
+                    final String chosen = password;
+                    jailbreakWork(R.string.jailbreak_done_title,
+                            getString(R.string.jailbreak_done, managerName(manager)),
+                            (app, p) -> Jailbreak.install(app, manager, chosen, p));
+                }).show();
+    }
+
+    private void queue(Jailbreak.Manager manager, String password) {
+        if (!jailbreakIdle()) return;
+        jailbreakWork(R.string.jailbreak_queued_title, getString(R.string.jailbreak_queued),
+                (app, p) -> Jailbreak.queue(app, manager, password));
+    }
+
+    private void changePassword() {
+        android.widget.EditText pw = passwordField("");
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.jailbreak_password)
+                .setMessage(R.string.jailbreak_password_message).setView(pw)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    String password = pw.getText().toString();
+                    if (!password.isEmpty() && !password.contains("\n")) queue(null, password);
+                }).show();
+    }
+
+    private void confirmRemove() {
+        if (!jailbreakIdle()) return;
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.jailbreak_remove_title)
+                .setMessage(R.string.jailbreak_remove_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.jailbreak_remove, (d, which) -> jailbreakWork(
+                        R.string.jailbreak_removed_title, getString(R.string.jailbreak_removed),
+                        (app, p) -> Jailbreak.remove(app, p))).show();
+    }
+
+    private interface JailbreakWork {
+        void run(android.content.Context app, Jailbreak.Progress p) throws IOException;
+    }
+
+    private void jailbreakWork(int doneTitle, String done, JailbreakWork work) {
+        final android.content.Context app = getApplicationContext();
+        jailbreakStatus = getString(R.string.jailbreak_step_start);
+        go(Page.JAILBREAK);
+        new Thread(() -> {
+            String error = null;
+            try {
+                work.run(app, (step, percent) -> {
+                    String status = app.getString(step) + (percent >= 0 ? " " + percent + "%" : "");
+                    jailbreakStatus = status;
+                    runOnUiThread(() -> { if (jailbreakDetail != null) jailbreakDetail.setText(status); });
+                });
+            } catch (IOException | RuntimeException e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
+            final String failure = error;
+            jailbreakStatus = null;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                render();
+                Dialogs.Builder b = Dialogs.builder(this);
+                if (failure != null) b.setTitle(R.string.jailbreak_failed_title).setMessage(failure)
+                        .setPositiveButton(android.R.string.ok, null);
+                else b.setTitle(doneTitle).setMessage(done).setPositiveButton(android.R.string.ok, null);
+                b.show();
+            });
+        }, "jailbreak").start();
+    }
+
+    private void jailbreakLog() {
+        title.setText(R.string.jailbreak_log);
+        String log = Jailbreak.log(this);
+        TextView t = label(body, log != null && !log.isEmpty() ? log : getString(R.string.jailbreak_log_none),
+                12, ui.textPrimary);
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setTextIsSelectable(true);
+    }
+
     private void device() {
         title.setText(R.string.settings_device);
         Device current = Device.current(this);
@@ -1277,6 +1455,7 @@ public final class SettingsActivity extends Activity {
                 R.string.settings_download_connections_help,
                 v -> FirmwareConnectionChooser.show(this, ui, this::render));
         if (Device.current(this) == Device.PHONE) {
+            row(g, getString(R.string.settings_jailbreak), jailbreakSummary(), v -> go(Page.JAILBREAK));
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
             String key = SileoBootstrap.ENABLED + Device.current(this).model;
             java.io.File home = Kernel.home(this);
