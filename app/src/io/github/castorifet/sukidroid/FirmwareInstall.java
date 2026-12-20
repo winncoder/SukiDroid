@@ -118,8 +118,7 @@ final class FirmwareInstall {
                     "-firmware", FirmwareDownload.dir(context).getPath(),
                     "-root", staging.getPath(),
                     "-ikernel", libs + "/libikernel.so",
-                    "-device", device.model,
-                    "-build", device.build)
+                    "-device", device.model)
                     .directory(home)
                     .redirectError(new File(home, "fwprep.log"));
             if (fd != null) {
